@@ -6,10 +6,10 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': 'http://localhost:8000',
-      '/files': 'http://localhost:8001',
-      '/media': 'http://localhost:8000',
-      '/ws': { target: 'http://localhost:8000', ws: true },
+      '/api': 'http://127.0.0.1:8080',
+      '/files': 'http://127.0.0.1:8080',
+      '/media': 'http://127.0.0.1:8080',
+      '/ws': { target: 'http://127.0.0.1:8080', ws: true },
     },
   },
 })

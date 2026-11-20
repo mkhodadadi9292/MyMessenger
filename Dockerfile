@@ -11,6 +11,7 @@ RUN uv sync --frozen --no-dev
 COPY alembic.ini ./
 COPY alembic ./alembic
 COPY app ./app
+COPY keys ./keys
 COPY main.py ./
 
 ENV PATH="/app/.venv/bin:$PATH"

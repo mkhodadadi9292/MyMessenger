@@ -36,8 +36,8 @@ async def _open_chat(client: httpx.AsyncClient, alice: dict, bob: dict) -> int:
     return response.json()["id"]
 
 
-def _ws_url(live_server: str, token: str) -> str:
-    return live_server.replace("http://", "ws://") + f"{WS_PATH}?token={token}"
+def _ws_url(live_server: str) -> str:
+    return live_server.replace("http://", "ws://") + WS_PATH
 
 
 async def test_ws_rejects_missing_token(live_server: str) -> None:
@@ -57,9 +57,9 @@ async def test_ws_delivers_messages_and_chat_updates(
         chat_id = await _open_chat(client, alice, bob)
 
         async with websockets.connect(
-            _ws_url(live_server, alice["access_token"])
+            _ws_url(live_server), additional_headers=auth_headers(alice["access_token"])
         ) as alice_ws, websockets.connect(
-            _ws_url(live_server, bob["access_token"])
+            _ws_url(live_server), additional_headers=auth_headers(bob["access_token"])
         ) as bob_ws:
             for ws in (alice_ws, bob_ws):
                 await ws.send(
@@ -92,7 +92,7 @@ async def test_ws_send_persists_and_broadcasts(live_server: str, otp_sender) -> 
         chat_id = await _open_chat(client, alice, bob)
 
         async with websockets.connect(
-            _ws_url(live_server, bob["access_token"])
+            _ws_url(live_server), additional_headers=auth_headers(bob["access_token"])
         ) as bob_ws:
             await bob_ws.send('{"type": "subscribe", "chat_id": %d}' % chat_id)
             await bob_ws.send(
@@ -122,7 +122,7 @@ async def test_ws_send_reply_includes_preview(live_server: str, otp_sender) -> N
         first_id = first.json()["id"]
 
         async with websockets.connect(
-            _ws_url(live_server, bob["access_token"])
+            _ws_url(live_server), additional_headers=auth_headers(bob["access_token"])
         ) as bob_ws:
             await bob_ws.send('{"type": "subscribe", "chat_id": %d}' % chat_id)
             await bob_ws.send(
@@ -145,7 +145,7 @@ async def test_ws_send_blocked_pair_gets_error(live_server: str, otp_sender) -> 
         )
 
         async with websockets.connect(
-            _ws_url(live_server, bob["access_token"])
+            _ws_url(live_server), additional_headers=auth_headers(bob["access_token"])
         ) as bob_ws:
             await bob_ws.send('{"type": "subscribe", "chat_id": %d}' % chat_id)
             await bob_ws.send(
@@ -166,7 +166,7 @@ async def test_ws_broadcasts_reaction_changes(live_server: str, otp_sender) -> N
         )
         message_id = sent.json()["id"]
 
-        async with websockets.connect(_ws_url(live_server, alice["access_token"])) as alice_ws:
+        async with websockets.connect(_ws_url(live_server), additional_headers=auth_headers(alice["access_token"])) as alice_ws:
             await alice_ws.send('{"type": "subscribe", "chat_id": %d}' % chat_id)
             await alice_ws.send('{"type": "ping"}')
             await _recv_until(alice_ws, "pong")

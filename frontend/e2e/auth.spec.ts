@@ -31,7 +31,7 @@ test('registration with duplicate username shows conflict', async ({ browser }) 
   await expect(second.getByTestId('code')).toBeVisible()
   const code = await second.request
     .get(
-      `http://127.0.0.1:8000/api/v1/auth/otp/dev/latest?identifier=${encodeURIComponent(impostor.identifier)}`,
+      `http://127.0.0.2:8080/api/v1/auth/otp/dev/latest?identifier=${encodeURIComponent(impostor.identifier)}`,
     )
     .then((r) => r.json())
   await second.getByTestId('code').fill(code.code)

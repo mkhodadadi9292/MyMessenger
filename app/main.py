@@ -88,8 +88,6 @@ async def _upload_consumer(app: FastAPI, settings: Settings) -> AsyncIterator[No
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
-    if settings.upload_ticket_secret == settings.jwt_secret:
-        raise RuntimeError("UPLOAD_TICKET_SECRET must differ from JWT_SECRET")
     # Root handler so app loggers (e.g. OTP delivery) reach the console;
     # uvicorn's own logging config only wires up its own loggers.
     logging.basicConfig(

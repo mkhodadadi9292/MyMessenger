@@ -59,7 +59,6 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://${MESSENGER_DB_USER:-messenger}:${MESSENGER_DB_PASSWORD:-messenger-dev-password}@postgres:5432/${MESSENGER_DB_NAME:-messenger}
       MEDIA_ROOT: /data/media
-      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me-0123456789}
       REDIS_URL: redis://redis:6379/0
       UPLOAD_TICKET_SECRET: ${UPLOAD_TICKET_SECRET:-dev-upload-ticket-secret-change-me-0123456789}
       UPLOAD_EVENT_MAX_AGE_SECONDS: ${UPLOAD_EVENT_MAX_AGE_SECONDS:-21600}
@@ -140,12 +139,12 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  frontend:
+  kong:
     build:
       context: .
-      dockerfile: frontend/Dockerfile
+      dockerfile: kong/Dockerfile
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:8080"
     volumes:
       - messenger-media:/var/www/media:ro
     depends_on:

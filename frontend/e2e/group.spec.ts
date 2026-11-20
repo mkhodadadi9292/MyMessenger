@@ -60,7 +60,7 @@ test('public group: join by id', async ({ browser }) => {
 
   const token = await alicePage.evaluate(() => localStorage.getItem('access_token'))
   const groupId = await alicePage.request
-    .get('http://127.0.0.1:8000/api/v1/chats', {
+    .get('http://127.0.0.2:8080/api/v1/chats', {
       headers: { Authorization: `Bearer ${token}` },
     })
     .then((r) => r.json())

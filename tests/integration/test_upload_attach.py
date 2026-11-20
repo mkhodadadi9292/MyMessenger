@@ -235,8 +235,8 @@ async def test_attached_message_is_broadcast_over_websocket(
         _, event = await _ready_upload(
             app, client, alice, chat_id, reply_to_id=first.json()["id"]
         )
-        url = live_server.replace("http://", "ws://") + f"/ws?token={bob['access_token']}"
-        async with websockets.connect(url) as ws:
+        url = live_server.replace("http://", "ws://") + "/ws"
+        async with websockets.connect(url, additional_headers=auth_headers(bob["access_token"])) as ws:
             await ws.send(json.dumps({"type": "subscribe", "chat_id": chat_id}))
             await ws.send(json.dumps({"type": "ping"}))
             async with asyncio.timeout(5):

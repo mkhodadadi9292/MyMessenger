@@ -1,0 +1,108 @@
+_format_version: "3.0"
+
+services:
+  - name: backend
+    url: http://backend:8000
+    read_timeout: 3600000
+    routes:
+      - name: auth
+        paths:
+          - /api/v1/auth
+        strip_path: false
+        preserve_host: true
+      - name: api
+        paths:
+          - /api
+        strip_path: false
+        preserve_host: true
+        plugins:
+          - name: jwt
+            config:
+              claims_to_verify:
+                - exp
+          - name: post-function
+            config:
+              access:
+                - |
+                  return function()
+                    local parser = require("kong.plugins.jwt.jwt_parser")
+                    local jwt = parser:new(kong.ctx.shared.authenticated_jwt_token)
+                    if not jwt or jwt.claims.type ~= "access" or jwt.claims.sub == nil then
+                      return kong.response.exit(401, { message = "Unauthorized" })
+                    end
+                    kong.service.request.set_header("X-User-Id", tostring(jwt.claims.sub))
+                  end
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 25
+              size_unit: megabytes
+      - name: ws
+        paths:
+          - /ws
+        strip_path: false
+        preserve_host: true
+        plugins:
+          - name: jwt
+            config:
+              uri_param_names:
+                - token
+              claims_to_verify:
+                - exp
+          - name: post-function
+            config:
+              access:
+                - |
+                  return function()
+                    local parser = require("kong.plugins.jwt.jwt_parser")
+                    local jwt = parser:new(kong.ctx.shared.authenticated_jwt_token)
+                    if not jwt or jwt.claims.type ~= "access" or jwt.claims.sub == nil then
+                      return kong.response.exit(401, { message = "Unauthorized" })
+                    end
+                    kong.service.request.set_header("X-User-Id", tostring(jwt.claims.sub))
+                  end
+      - name: docs
+        paths:
+          - /docs
+          - /redoc
+          - /openapi.json
+        strip_path: false
+        preserve_host: true
+
+  - name: file-service
+    url: http://file-service:8000
+    routes:
+      - name: files
+        paths:
+          - /files/
+        strip_path: false
+        preserve_host: true
+        plugins:
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 2
+              size_unit: megabytes
+
+  - name: static
+    url: http://127.0.0.1:8081
+    routes:
+      - name: static
+        paths:
+          - /
+          - /media/
+        strip_path: false
+
+consumers:
+  - username: messenger
+    jwt_secrets:
+      - key: messenger-backend
+        algorithm: RS256
+        rsa_public_key: |
+          -----BEGIN PUBLIC KEY-----
+          MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA12Jd6HDaFhOBpkYsV4au
+          2s0WEZZ9SNJdC/NPd+cIhIGylTQuTJY9IdKQFs0QcgFPL2CBFmDo08mdmEQwRpP9
+          VgV4T7sZHsyOudUs7tIpkY7KMSJzJFTWYRyO1qmmxi++vMZUHZMOZMEZAy5sNRIt
+          DGHNWElcEJkeKP3jvJmO2smj8I0FaALP3ysx6ydKgrl8TVXeRX3GACaJ/Bfyy8s3
+          uVCQ+0Y1XZseyDv28AB5QfesNAuPaJ0Kxpw+Jau+mtAPt6bHn+iuK1JhUWDSQuv8
+          AlHUrkJ43SXtHhS73PLUfyJJnYu7fuPBMrFDsI/w4uBeNfBU2QFb+ZaNZXoOkZ8u
+          gwIDAQAB
+          -----END PUBLIC KEY-----

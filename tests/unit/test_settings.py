@@ -12,6 +12,5 @@ def test_settings_defaults() -> None:
 
 
 def test_settings_override() -> None:
-    settings = Settings(otp_ttl_seconds=60, jwt_secret="x", _env_file=None)
+    settings = Settings(otp_ttl_seconds=60, _env_file=None)
     assert settings.otp_ttl_seconds == 60
-    assert settings.jwt_secret == "x"

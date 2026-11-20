@@ -1,4 +1,6 @@
+import jwt
 import pytest
+from cryptography.hazmat.primitives.asymmetric import rsa
 
 from app.config import Settings
 from app.domain.exceptions import UnauthorizedError
@@ -11,7 +13,7 @@ from app.infrastructure.auth.jwt import (
 
 @pytest.fixture
 def settings() -> Settings:
-    return Settings(jwt_secret="test-secret-0123456789-0123456789", _env_file=None)
+    return Settings(_env_file=None)
 
 
 def test_access_token_roundtrip(settings: Settings) -> None:
@@ -25,10 +27,10 @@ def test_token_type_marker(settings: Settings) -> None:
 
 
 def test_decode_with_wrong_secret(settings: Settings) -> None:
-    token = create_access_token(1, settings)
-    other = Settings(jwt_secret="other-test-secret-0123456789-0123456789", _env_file=None)
+    other_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    token = jwt.encode({"sub": "1", "type": "access"}, other_key, algorithm="RS256")
     with pytest.raises(UnauthorizedError):
-        decode_token(token, other)
+        decode_token(token, settings)
 
 
 def test_expired_access_token(settings: Settings) -> None:

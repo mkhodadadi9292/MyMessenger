@@ -3,8 +3,6 @@ import hashlib
 import jwt
 import pytest
 
-from app.config import Settings
-from app.main import create_app
 from tests.conftest import TEST_UPLOAD_TICKET_SECRET
 from tests.helpers import API_V1, auth_headers
 from tests.uploads import request_ticket
@@ -154,15 +152,3 @@ async def test_reply_target_must_exist_and_be_in_the_same_chat(client, user_fact
 async def test_unauthenticated_ticket_request_is_401(client) -> None:
     response = await client.post(f"{API_V1}/chats/1/uploads", json={})
     assert response.status_code == 401
-
-
-def test_app_refuses_upload_secret_equal_to_jwt_secret(tmp_path) -> None:
-    settings = Settings(
-        database_url="sqlite+aiosqlite://",
-        media_root=tmp_path,
-        jwt_secret="same-secret-0123456789-0123456789",
-        upload_ticket_secret="same-secret-0123456789-0123456789",
-        _env_file=None,
-    )
-    with pytest.raises(RuntimeError, match="UPLOAD_TICKET_SECRET"):
-        create_app(settings)

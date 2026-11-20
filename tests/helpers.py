@@ -1,12 +1,20 @@
 from httpx import AsyncClient
 
+from app.domain.exceptions import UnauthorizedError
+from app.infrastructure.auth.jwt import TOKEN_ACCESS, decode_token
 from tests.fakes import CapturingOtpSender
 
 API_V1 = "/api/v1"
 
 
 def auth_headers(token: str) -> dict[str, str]:
-    return {"Authorization": f"Bearer {token}"}
+    try:
+        payload = decode_token(token, None)
+    except UnauthorizedError:
+        return {"X-User-Id": "invalid"}
+    if payload.get("type") != TOKEN_ACCESS:
+        return {"X-User-Id": "invalid"}
+    return {"X-User-Id": payload["sub"]}
 
 
 async def request_otp(client: AsyncClient, identifier: str) -> dict:

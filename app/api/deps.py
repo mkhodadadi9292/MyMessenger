@@ -23,7 +23,6 @@ from app.application.user_service import UserService
 from app.config import Settings
 from app.domain.entities import User
 from app.domain.exceptions import UnauthorizedError
-from app.infrastructure.auth.jwt import TOKEN_ACCESS, decode_token
 from app.infrastructure.repositories.auth import (
     SqlOtpRepository,
     SqlRefreshSessionRepository,
@@ -190,17 +189,11 @@ def get_upload_service(
 async def get_current_user(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    settings: Settings = Depends(get_settings),
 ) -> User:
-    authorization = request.headers.get("Authorization", "")
-    scheme, _, token = authorization.partition(" ")
-    if scheme.lower() != "bearer" or not token:
-        raise UnauthorizedError("missing bearer token")
-    payload = decode_token(token, settings)
-    if payload.get("type") != TOKEN_ACCESS:
-        raise UnauthorizedError("invalid access token")
-    user = await SqlUserRepository(db).get(int(payload["sub"]))
+    user_id = request.headers.get("X-User-Id", "")
+    if not user_id.isdigit():
+        raise UnauthorizedError("missing or invalid user id")
+    user = await SqlUserRepository(db).get(int(user_id))
     if user is None:
         raise UnauthorizedError("user not found")
     return user
-

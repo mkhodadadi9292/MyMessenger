@@ -5,8 +5,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from app.api.composition import build_message_service, build_messaging_repositories
 from app.api.realtime import broadcast_new_message
 from app.config import Settings
-from app.domain.exceptions import DomainError, UnauthorizedError
-from app.infrastructure.auth.jwt import TOKEN_ACCESS, decode_token
+from app.domain.exceptions import DomainError
 from app.infrastructure.realtime import ConnectionManager
 
 logger = logging.getLogger("app.realtime")
@@ -16,18 +15,12 @@ router = APIRouter()
 
 @router.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket) -> None:
-    token = websocket.query_params.get("token")
+    raw_user_id = websocket.headers.get("X-User-Id", "")
     settings: Settings = websocket.app.state.settings
-    try:
-        if not token:
-            raise UnauthorizedError("missing token")
-        payload = decode_token(token, settings)
-        if payload.get("type") != TOKEN_ACCESS:
-            raise UnauthorizedError("invalid token")
-        user_id = int(payload["sub"])
-    except (UnauthorizedError, ValueError, KeyError):
+    if not raw_user_id.isdigit():
         await websocket.close(code=4401)
         return
+    user_id = int(raw_user_id)
 
     hub: ConnectionManager = websocket.app.state.realtime
     await websocket.accept()
