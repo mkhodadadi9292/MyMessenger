@@ -47,7 +47,11 @@ async def _upload_consumer(app: FastAPI, settings: Settings) -> AsyncIterator[No
     if not settings.redis_url or not settings.upload_consumer_enabled:
         yield
         return
-    redis = Redis.from_url(settings.redis_url, decode_responses=True)
+    redis = Redis.from_url(
+        settings.redis_url,
+        decode_responses=True,
+        socket_timeout=settings.stream_block_ms / 1000 + 5,
+    )
     consumer_engine, consumer_sessions = create_engine_and_sessionmaker(
         settings.database_url,
         settings.consumer_db_pool_size,

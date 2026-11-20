@@ -26,7 +26,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     engine = create_engine(settings)
     session_factory = create_session_factory(engine)
     redis = (
-        Redis.from_url(settings.redis_url, decode_responses=True) if settings.redis_url else None
+        Redis.from_url(
+            settings.redis_url,
+            decode_responses=True,
+            socket_timeout=settings.stream_block_ms / 1000 + 5,
+        )
+        if settings.redis_url
+        else None
     )
 
     @asynccontextmanager
